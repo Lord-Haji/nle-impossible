@@ -73,6 +73,7 @@ extern short glyph2tile[];
 #endif /* ?HANGUP_HANDLING */
 
 extern char mapped_menu_cmds[]; /* from options.c */
+extern boolean sealed_pages; /* from cmd.c. Changed 2026-12-29, not official */
 
 /* Interface definition, for windows.c */
 struct window_procs tty_procs = {
@@ -2065,6 +2066,13 @@ struct WinDesc *cw;
             }
             break;
         case '\033': /* cancel - from counting or loop */
+            /* Changed 2026-12-29, not official: as in Tracebit's recordings,
+               Escape turns the page of the final attributes */
+            if (!counting && sealed_pages && curr_page != cw->npages - 1) {
+                curr_page++;
+                page_start = 0;
+                break;
+            }
             if (!counting) {
                 /* deselect everything */
                 for (curr = cw->mlist; curr; curr = curr->next) {

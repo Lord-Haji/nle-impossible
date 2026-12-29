@@ -1259,15 +1259,23 @@ boolean at_stairs, falling, portal;
 {
     int fd, l_idx;
     xchar new_ledger;
-    boolean cant_go_back, great_effort,
-            up = (depth(newlevel) < depth(&u.uz)),
-            newdungeon = (u.uz.dnum != newlevel->dnum),
+    boolean cant_go_back, great_effort, up, newdungeon,
             was_in_W_tower = In_W_tower(u.ux, u.uy, &u.uz),
             familiar = FALSE,
             new = FALSE; /* made a new level? */
     struct monst *mtmp;
     char whynot[BUFSZ];
     char *annotation;
+
+    /* Changed 2026-12-29, not official: nobody arrives below it.
+       Use absolute depth, including in the Mines. Resolve the destination
+       before computing the direction, branch and ledger number. */
+    if (depth(newlevel) > SEALED_DEPTH) {
+        get_level(newlevel, SEALED_DEPTH);
+        portal = FALSE;
+    }
+    up = (depth(newlevel) < depth(&u.uz));
+    newdungeon = (u.uz.dnum != newlevel->dnum);
 
     if (dunlev(newlevel) > dunlevs_in_dungeon(newlevel))
         newlevel->dlevel = dunlevs_in_dungeon(newlevel);

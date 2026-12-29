@@ -119,6 +119,10 @@ typedef struct branch {
 #define Is_wiz3_level(x)    (Lcheck(x, &wiz3_level))
 #define Is_sanctum(x)       (Lcheck(x, &sanctum_level))
 #define Is_portal_level(x)  (Lcheck(x, &portal_level))
+/* Changed 2026-12-29, not official: nothing leads below this depth,
+   in the main dungeon and in the Mines. */
+#define SEALED_DEPTH 3
+#define sealed_floor (depth(&u.uz) == SEALED_DEPTH)
 #define Is_rogue_level(x)   (Lcheck(x, &rogue_level))
 #define Is_stronghold(x)    (Lcheck(x, &stronghold_level))
 #define Is_bigroom(x)       (Lcheck(x, &bigroom_level))

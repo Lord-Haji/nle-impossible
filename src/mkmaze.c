@@ -1317,7 +1317,9 @@ bound_digging()
 
     for (x = 0; x < COLNO; x++)
         for (y = 0; y < ROWNO; y++)
-            if (y <= ymin || y >= ymax || x <= xmin || x >= xmax) {
+            /* Changed 2026-12-29, not official: no wall at all can be dug */
+            if ((sealed_floor && IS_STWALL(levl[x][y].typ))
+                || y <= ymin || y >= ymax || x <= xmin || x >= xmax) {
 #ifdef DCC30_BUG
                 lev = &levl[x][y];
                 lev->wall_info |= W_NONDIGGABLE;

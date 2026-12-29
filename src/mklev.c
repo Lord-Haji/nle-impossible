@@ -623,7 +623,8 @@ clear_level_structures()
     level.flags.has_temple = 0;
     level.flags.has_swamp = 0;
     level.flags.noteleport = 0;
-    level.flags.hardfloor = 0;
+    /* Changed 2026-12-29, not official: no way down from here */
+    level.flags.hardfloor = sealed_floor;
     level.flags.nommap = 0;
     level.flags.hero_memory = 1;
     level.flags.shortsighted = 0;
@@ -1193,6 +1194,9 @@ xchar x, y; /* location */
         dest = &br->end1;
     }
 
+    /* Changed 2026-12-29, not official: no branch leads below either */
+    if (sealed_floor && depth(dest) > SEALED_DEPTH)
+        return;
     if (br->type == BR_PORTAL) {
         mkportal(x, y, dest->dnum, dest->dlevel);
     } else if (make_stairs) {
@@ -1560,6 +1564,10 @@ struct mkroom *croom;
      */
     if ((dunlev(&u.uz) == 1 && up)
         || (dunlev(&u.uz) == dunlevs_in_dungeon(&u.uz) && !up))
+        return;
+
+    /* Changed 2026-12-29, not official: no stairs down */
+    if (!up && sealed_floor)
         return;
 
     if (up) {

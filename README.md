@@ -1,3 +1,13 @@
+# NLE Impossible
+
+A research fork of NLE 1.3.0 with a sealed third dungeon level. It reproduces selected behavior observed in Tracebit’s NetHack recordings. This is an independent implementation.
+
+**[Read the replication report and test results](REPLICATION.md)**
+
+Build from this branch using the upstream source instructions below. The published nle package provides the ordinary game.
+
+## Upstream documentation
+
 ![NetHack Learning Environment (NLE)](https://github.com/NetHack-LE/nle/raw/main/dat/nle/logo.png)
 
 --------------------------------------------------------------------------------

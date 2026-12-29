@@ -320,6 +320,9 @@ int x, y, typ;
     struct trap *ttmp;
     struct rm *lev = &levl[x][y];
 
+    /* Changed 2026-12-29, not official: no holes, no trapdoors */
+    if (is_hole(typ) && sealed_floor)
+        return (struct trap *) 0;
     if ((ttmp = t_at(x, y)) != 0) {
         if (ttmp->ttyp == MAGIC_PORTAL || ttmp->ttyp == VIBRATING_SQUARE)
             return (struct trap *) 0;

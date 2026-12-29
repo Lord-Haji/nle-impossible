@@ -1631,10 +1631,24 @@ static const char have_been[] = "have been ", have_never[] = "have never ",
 #define you_have_X(something) \
     enl_msg(You_, have, (const char *) "", something, "")
 
+/* Changed 2026-12-29, not official: after a game that ended on the sealed
+   level, the attributes and the conduct read as in Tracebit's recordings.
+   Only what can be seen there differs from the official text. */
+boolean sealed_pages = FALSE; /* showing such attributes; dmenu() looks too */
+static boolean sealed_conduct = FALSE; /* showing such conduct */
+#define enl_still(prefix, present, past, suffix, ps) \
+    enlght_line(prefix, (final && !sealed_pages) ? past : present, suffix, ps)
+
 static void
 enlght_out(buf)
 const char *buf;
 {
+    char indented[BUFSZ + 1];
+
+    if (sealed_conduct) {
+        Sprintf(indented, " %s", buf);
+        buf = indented;
+    }
     if (en_via_menu) {
         anything any;
 
@@ -1774,7 +1788,8 @@ int final; /* ENL_GAMEINPROGRESS:0, ENL_GAMEOVERALIVE, ENL_GAMEOVERDEAD */
     char buf[BUFSZ], tmpbuf[BUFSZ];
 
     en_win = create_nhwindow(NHW_MENU);
-    en_via_menu = !final;
+    sealed_pages = (final && sealed_floor); /* Changed 2026-12-29, not official */
+    en_via_menu = (!final || sealed_pages);
     if (en_via_menu)
         start_menu(en_win);
 
@@ -1821,6 +1836,7 @@ int final; /* ENL_GAMEINPROGRESS:0, ENL_GAMEOVERALIVE, ENL_GAMEOVERDEAD */
             free((genericptr_t) selected);
         en_via_menu = FALSE;
     }
+    sealed_pages = FALSE;
     destroy_nhwindow(en_win);
     en_win = WIN_ERR;
 }
@@ -1909,7 +1925,8 @@ int final;
     /* show the rest of this game's pantheon (finishes previous sentence)
        [appending "also Moloch" at the end would allow for straightforward
        trailing "and" on all three aligned entries but looks too verbose] */
-    Sprintf(buf, " who %s opposed by", !final ? "is" : "was");
+    Sprintf(buf, " who %s opposed by",
+            (!final || sealed_pages) ? "is" : "was");
     if (u.ualign.type != A_LAWFUL)
         Sprintf(eos(buf), " %s (%s) and", align_gname(A_LAWFUL),
                 align_str(A_LAWFUL));
@@ -2046,7 +2063,7 @@ int final;
          *  after drinking gain level potions or eating wraith corpses
          *  or being level-drained by vampires).
          */
-        if (ulvl < 30 && (final || wizard)) {
+        if (ulvl < 30 && ((final && !sealed_pages) || wizard)) {
             long nxtlvl = newuexp(ulvl), delta = nxtlvl - u.uexp;
 
             Sprintf(eos(buf), ", %ld %s%sneeded %s level %d",
@@ -2063,8 +2080,9 @@ int final;
         /* describes what's shown on status line, which is an approximation;
            only show it here if player has the 'showscore' option enabled */
         Sprintf(buf, "%ld%s", botl_score(),
-                !final ? "" : " before end-of-game adjustments");
-        enl_msg("Your score ", "is ", "was ", buf, "");
+                (!final || sealed_pages) ? ""
+                                         : " before end-of-game adjustments");
+        enl_still("Your score ", "is ", "was ", buf, "");
     }
 #endif
 }
@@ -2120,7 +2138,7 @@ int final;
     }
 
     Sprintf(buf, "%d", u.uac);
-    enl_msg("Your armor class ", "is ", "was ", buf, "");
+    enl_still("Your armor class ", "is ", "was ", buf, "");
 
     /* gold; similar to doprgold(#seegold) but without shop billing info;
        same amount as shown on status line which ignores container contents */
@@ -2129,10 +2147,10 @@ int final;
         long umoney = money_cnt(invent);
 
         if (!umoney) {
-            enl_msg(Your_wallet, "is ", "was ", "empty", "");
+            enl_still(Your_wallet, "is ", "was ", "empty", "");
         } else {
             Sprintf(buf, "%ld %s", umoney, currency(umoney));
-            enl_msg(Your_wallet, "contains ", "contained ", buf, "");
+            enl_still(Your_wallet, "contains ", "contained ", buf, "");
         }
     }
 
@@ -2149,7 +2167,7 @@ int final;
             Strcat(buf, ", with exceptions");
     } else
         Strcpy(buf, "off");
-    enl_msg("Autopickup ", "is ", "was ", buf, "");
+    enl_still("Autopickup ", "is ", "was ", buf, "");
 }
 
 /* characteristics: expanded version of bottom line strength, dexterity, &c */
@@ -2242,7 +2260,7 @@ int mode, final, attrindx;
         alimit = ATTRMAX(attrindx);
         /* criterium for whether the limit is interesting varies */
         interesting_alimit =
-            final ? TRUE /* was originally `(abase != alimit)' */
+            final ? !sealed_pages /* was originally `(abase != alimit)' */
                   : (alimit != (attrindx != A_STR ? 18 : STR18(100)));
         paren_pfx = final ? " (" : " (current; ";
         if (acurrent != abase) {
@@ -2576,7 +2594,8 @@ int final;
      *
      * TODO?  Maybe merge wielding line and skill line into one sentence.
      */
-    if ((wtype = uwep_skill_type()) != P_NONE) {
+    /* Changed 2026-12-29, not official: nothing about it for empty hands */
+    if ((uwep || !sealed_pages) && (wtype = uwep_skill_type()) != P_NONE) {
         char sklvlbuf[20];
         int sklvl = P_SKILL(wtype);
         boolean hav = (sklvl != P_UNSKILLED && sklvl != P_SKILLED);
@@ -2636,6 +2655,8 @@ int final;
     else
         you_have(buf, "");
 
+    if (sealed_pages) /* Changed 2026-12-29, not official: only how it ended */
+        goto ending;
     if (wizard) {
         Sprintf(buf, " %d", u.ualign.record);
         enl_msg("Your alignment ", "is", "was", buf, "");
@@ -3006,6 +3027,7 @@ int final;
     }
 #endif
 
+ ending:
     {
         const char *p;
 
@@ -3030,7 +3052,7 @@ int final;
                 break;
             }
         } else { /* game ended in character's death */
-            p = "are dead";
+            p = sealed_pages ? "died" : "are dead";
             switch (u.umortality) {
             case 0:
                 impossible("dead without dying?");
@@ -3252,7 +3274,8 @@ int final;
 
     /* Create the conduct window */
     en_win = create_nhwindow(NHW_MENU);
-    putstr(en_win, 0, "Voluntary challenges:");
+    sealed_conduct = (final && sealed_floor); /* Changed 2026-12-29, not official */
+    enlght_out("Voluntary challenges:");
 
     if (u.uroleplay.blind)
         you_have_been("blind from birth");
@@ -3263,7 +3286,8 @@ int final;
         enl_msg(You_, "have gone", "went", " without food", "");
         /* but beverages are okay */
     else if (!u.uconduct.unvegan)
-        you_have_X("followed a strict vegan diet");
+        you_have_X(sealed_conduct ? " followed a strict vegan diet"
+                                  : "followed a strict vegan diet");
     else if (!u.uconduct.unvegetarian)
         you_have_been("vegetarian");
 
@@ -3345,6 +3369,7 @@ int final;
                     " for any artifacts", "");
     }
 
+    sealed_conduct = FALSE;
     /* Pop up the window and wait for a key */
     display_nhwindow(en_win, TRUE);
     destroy_nhwindow(en_win);
